@@ -3,6 +3,7 @@ import { Users } from 'lucide-react';
 import { fetchTournamentBundle } from '../../services/tournamentStore';
 import type { Player, Team } from '../../types/tournament';
 import { PlayerAvatar, RoleBadge, TeamAvatar } from '../../components/Avatars';
+import { StadiumMatchdayBanner } from '../../components/CricketArt';
 
 export function TeamsPage() {
   const [teams, setTeams] = useState<Team[]>([]);
@@ -29,14 +30,10 @@ export function TeamsPage() {
 
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="font-display text-2xl font-extrabold text-white">
-          Teams & Squads
-        </h1>
-        <p className="text-xs text-slate-400">
-          Participating squads for KN Box Cricket.
-        </p>
-      </div>
+      <StadiumMatchdayBanner
+        title="Teams & Playing Squads"
+        subtitle="Participating squads for KN Box Cricket Tournament"
+      />
 
       {loading ? (
         <div className="grid gap-4 sm:grid-cols-2">
@@ -55,7 +52,8 @@ export function TeamsPage() {
             return (
               <div
                 key={team.id}
-                className="relative overflow-hidden rounded-2xl border border-white/10 bg-[#0E1813]/90 p-4 space-y-3 card-hover"
+                style={{ backgroundColor: 'var(--turf-card)' }}
+                className="relative overflow-hidden rounded-2xl border border-white/15 p-4 space-y-3 card-hover shadow-lg"
               >
                 <div
                   aria-hidden
@@ -88,7 +86,7 @@ export function TeamsPage() {
                     {squad.map((p) => (
                       <div
                         key={p.id}
-                        className="flex items-center justify-between gap-2 rounded-xl border border-white/5 bg-[#070D0A]/70 px-3 py-2"
+                        className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-black/35 px-3 py-2"
                       >
                         <div className="flex items-center gap-3 min-w-0">
                           <PlayerAvatar

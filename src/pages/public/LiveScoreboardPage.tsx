@@ -26,8 +26,12 @@ import { PlayerAvatar, TeamAvatar } from '../../components/Avatars';
 import { BallPill } from '../../components/BallPill';
 import {
   BoxPitchDiagram,
-  CricketBadgeIcon,
+  CricketBallSvg,
+  CricketBatSvg,
+  CricketHelmetSvg,
+  CricketWicketsSvg,
   OverMomentumChart,
+  StadiumMatchdayBanner,
 } from '../../components/CricketArt';
 import { FullScorecard } from '../../components/FullScorecard';
 import { TournamentLeaderboard } from '../../components/TournamentLeaderboard';
@@ -50,7 +54,7 @@ function buildBoxCommentary(params: {
     params;
 
   if (phase === 'innings_break') {
-    return 'Innings break at KN Box Cricket! Teams swapping ends under the floodlights.';
+    return 'Innings break at KN Box Cricket! Teams swapping ends under the bright floodlights.';
   }
   if (lastBall?.kind === 'six') {
     return `BOOM! ${strikerName} launches ${bowlerName} straight into the top roof net for SIX!`;
@@ -59,7 +63,7 @@ function buildBoxCommentary(params: {
     return `Crack! ${strikerName} threads the side cage cleanly—bullet FOUR off the turf!`;
   }
   if (lastBall?.kind === 'wicket') {
-    return `OUT! ${bowlerName} strikes! Big roar around the KN Box cage!`;
+    return `OUT! ${bowlerName} strikes! Stumps rattled and the KN Box cage erupts!`;
   }
   if (lastBall?.kind === 'wide' || lastBall?.kind === 'noball') {
     return `Free extra for the batting side—pressure building on ${bowlerName}!`;
@@ -70,7 +74,7 @@ function buildBoxCommentary(params: {
   if (lastBall) {
     return `Tidy turf delivery from ${bowlerName} to ${strikerName}. Crowd locked in!`;
   }
-  return 'Floodlights on, cage locked—get ready for action at KN Box Cricket!';
+  return 'Floodlights on, helmet strapped, wickets set—action ready at KN Box Cricket!';
 }
 
 export function LiveScoreboardPage() {
@@ -173,7 +177,7 @@ export function LiveScoreboardPage() {
               ? 'MASSIVE SIX! INTO THE NETS!'
               : latest.kind === 'four'
                 ? 'CRACKING FOUR! OFF THE TURF!'
-                : 'BIG WICKET! BOX CAGE ROARS!',
+                : 'BIG WICKET! STUMPS FLYING!',
         });
         const t = window.setTimeout(() => setCelebration(null), 2600);
         return () => window.clearTimeout(t);
@@ -194,20 +198,20 @@ export function LiveScoreboardPage() {
   if (loading) {
     return (
       <div className="space-y-4">
-        <div className="h-52 rounded-2xl border border-white/10 bg-[#0E1813] animate-pulse" />
-        <div className="h-32 rounded-2xl border border-white/10 bg-[#0E1813] animate-pulse" />
+        <div className="h-20 rounded-2xl border border-white/15 bg-black/30 animate-pulse" />
+        <div className="h-52 rounded-2xl border border-white/15 bg-black/30 animate-pulse" />
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="rounded-2xl border border-rose-500/30 bg-rose-500/10 p-5 text-center">
-        <p className="text-sm font-medium text-rose-200">{error}</p>
+      <div className="rounded-2xl border border-rose-400/40 bg-rose-500/20 p-5 text-center">
+        <p className="text-sm font-medium text-rose-100">{error}</p>
         <button
           type="button"
           onClick={loadAll}
-          className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-white/10 px-4 py-2 text-xs font-semibold text-white"
+          className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-white/15 px-4 py-2 text-xs font-bold text-white"
         >
           <RefreshCw className="h-3.5 w-3.5" /> Retry
         </button>
@@ -217,25 +221,41 @@ export function LiveScoreboardPage() {
 
   if (!activeMatch) {
     return (
-      <div className="space-y-5">
-        <div className="rounded-2xl border border-emerald-500/25 bg-gradient-to-b from-[#10251A] to-[#0B1410] p-8 text-center shadow-xl">
-          <CricketBadgeIcon className="mx-auto h-14 w-14" />
-          <h1 className="mt-3 font-display text-2xl font-extrabold text-white">
+      <div className="space-y-4">
+        <StadiumMatchdayBanner
+          title="KN Box Cricket Matchday"
+          subtitle="Bats, Balls, Helmets & Floodlights Ready!"
+        />
+        <div
+          style={{
+            borderColor: 'var(--turf-border)',
+            background:
+              'linear-gradient(180deg, var(--turf-hero-from), var(--turf-hero-to))',
+          }}
+          className="rounded-2xl border p-8 text-center shadow-2xl"
+        >
+          <div className="mx-auto flex items-center justify-center gap-3">
+            <CricketBatSvg className="h-12 w-12" />
+            <CricketWicketsSvg className="h-14 w-14" />
+            <CricketHelmetSvg className="h-12 w-12" />
+            <CricketBallSvg className="h-10 w-10" />
+          </div>
+          <h1 className="mt-4 font-display text-2xl font-extrabold text-white">
             KN Box Cricket
           </h1>
-          <p className="mt-1 text-sm text-slate-300">
-            Floodlights are ready! No matches scheduled yet—check squads or open Admin to create fixtures.
+          <p className="mt-1 text-sm text-slate-200">
+            No matches scheduled yet—check squads or open Admin to create fixtures and toss!
           </p>
           <div className="mt-5 flex justify-center gap-3">
             <Link
               to="/teams"
-              className="rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-xs font-semibold text-white hover:bg-white/10"
+              className="rounded-xl border border-white/25 bg-white/10 px-4 py-2 text-xs font-bold text-white hover:bg-white/20"
             >
               View Teams
             </Link>
             <Link
               to="/admin"
-              className="rounded-xl bg-emerald-500 px-4 py-2 text-xs font-bold text-black hover:bg-emerald-400"
+              className="rounded-xl bg-amber-400 px-4 py-2 text-xs font-extrabold text-black hover:bg-amber-300"
             >
               Admin Setup
             </Link>
@@ -299,6 +319,11 @@ export function LiveScoreboardPage() {
 
   return (
     <div className="space-y-4">
+      <StadiumMatchdayBanner
+        title="KN Box Cricket Live Arena"
+        subtitle="Under the Floodlights · Fast Overs · Live Ball-by-Ball"
+      />
+
       {/* Live match switcher if 2 matches run simultaneously */}
       {liveMatches.length > 1 && (
         <div className="flex gap-2 overflow-x-auto pb-1">
@@ -311,10 +336,10 @@ export function LiveScoreboardPage() {
                 key={m.id}
                 type="button"
                 onClick={() => setSelectedLiveId(m.id)}
-                className={`shrink-0 rounded-full border px-3 py-1 text-xs font-semibold ${
+                className={`shrink-0 rounded-full border px-3 py-1 text-xs font-bold ${
                   selected
-                    ? 'border-emerald-400/60 bg-emerald-500/20 text-emerald-200'
-                    : 'border-white/10 bg-[#0E1813] text-slate-300'
+                    ? 'border-amber-300 bg-amber-400 text-black'
+                    : 'border-white/20 bg-black/40 text-slate-200'
                 }`}
               >
                 LIVE: {ta} vs {tb}
@@ -328,14 +353,15 @@ export function LiveScoreboardPage() {
       <section
         style={{
           borderColor: 'var(--turf-border)',
-          background: 'linear-gradient(180deg, var(--turf-hero-from), var(--turf-hero-to))',
+          background:
+            'linear-gradient(160deg, var(--turf-hero-from), var(--turf-hero-via) 55%, var(--turf-hero-to))',
         }}
-        className="relative overflow-hidden rounded-2xl border p-4 sm:p-5 shadow-2xl"
+        className="relative overflow-hidden rounded-2xl border-2 p-4 sm:p-5 shadow-2xl"
       >
-        {/* Top turf boundary stripe */}
+        {/* Top rainbow cricket turf ribbon */}
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-emerald-400 via-amber-400 to-cyan-400"
+          className="pointer-events-none absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-emerald-400 via-amber-400 to-rose-500"
         />
 
         {/* Signature Boundary / Wicket Celebration Banner */}
@@ -343,10 +369,10 @@ export function LiveScoreboardPage() {
           <div
             className={`mb-3 flex items-center justify-center gap-2 rounded-xl border px-3 py-2 text-center font-display text-xs sm:text-sm font-extrabold tracking-wider uppercase animate-banner-pop ${
               celebration.kind === 'six'
-                ? 'border-amber-300/70 bg-gradient-to-r from-amber-500/30 via-orange-500/30 to-amber-500/30 text-amber-200'
+                ? 'border-yellow-200 bg-gradient-to-r from-amber-500 to-orange-500 text-black'
                 : celebration.kind === 'four'
-                  ? 'border-emerald-300/70 bg-emerald-500/25 text-emerald-100'
-                  : 'border-rose-400/70 bg-rose-500/25 text-rose-100'
+                  ? 'border-emerald-200 bg-gradient-to-r from-emerald-400 to-cyan-400 text-black'
+                  : 'border-rose-200 bg-gradient-to-r from-rose-500 to-red-600 text-white'
             }`}
           >
             <Sparkles className="h-4 w-4 shrink-0" />
@@ -358,20 +384,20 @@ export function LiveScoreboardPage() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             {activeMatch.status === 'live' ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-500/40 bg-rose-500/15 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-rose-300">
-                <span className="h-2 w-2 rounded-full bg-rose-500 animate-live-beacon" />
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-300/60 bg-rose-500/25 px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wider text-rose-100">
+                <span className="h-2 w-2 rounded-full bg-rose-400 animate-live-beacon" />
                 Live
               </span>
             ) : activeMatch.status === 'completed' ? (
-              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-emerald-300">
+              <span className="inline-flex items-center gap-1 rounded-full border border-amber-300/60 bg-amber-400/25 px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wider text-amber-100">
                 <Trophy className="h-3 w-3" /> Final Result
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 rounded-full border border-sky-500/30 bg-sky-500/15 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-sky-300">
+              <span className="inline-flex items-center gap-1 rounded-full border border-sky-300/50 bg-sky-500/25 px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wider text-sky-100">
                 <Calendar className="h-3 w-3" /> Upcoming
               </span>
             )}
-            <span className="text-xs font-medium text-slate-200">
+            <span className="text-xs font-bold text-white">
               {getMatchHeadline(activeMatch, teamA?.short_name ?? 'A', teamB?.short_name ?? 'B')} ·{' '}
               {activeMatch.overs_limit} Overs
             </span>
@@ -379,8 +405,8 @@ export function LiveScoreboardPage() {
 
           <div className="flex items-center gap-2">
             {activeMatch.status === 'live' && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-medium text-slate-200">
-                <Wifi className="h-3 w-3 text-emerald-400" />
+              <span className="inline-flex items-center gap-1 rounded-full bg-black/35 px-2.5 py-0.5 text-[10px] font-bold text-emerald-200 border border-white/15">
+                <Wifi className="h-3 w-3 text-emerald-300" />
                 {syncMode === 'realtime'
                   ? 'Auto Live'
                   : syncMode === 'polling'
@@ -391,7 +417,7 @@ export function LiveScoreboardPage() {
             <button
               type="button"
               onClick={loadAll}
-              className="rounded-lg p-1 text-slate-300 hover:bg-white/10 hover:text-white"
+              className="rounded-lg p-1 text-slate-200 hover:bg-white/15 hover:text-white"
               title="Refresh data"
             >
               <RefreshCw className="h-3.5 w-3.5" />
@@ -409,38 +435,38 @@ export function LiveScoreboardPage() {
               size="md"
             />
             <div className="min-w-0">
-              <div className="truncate font-display text-base font-bold text-white">
+              <div className="truncate font-display text-base font-extrabold text-white">
                 {teamA?.name ?? 'Team A'}
               </div>
               {ls?.innings1 && ls.innings1.batting_team_id === activeMatch.team_a_id && (
-                <div className="font-mono text-xs text-slate-300 tabular-nums">
+                <div className="font-mono text-xs font-semibold text-amber-200 tabular-nums">
                   {ls.innings1.runs}/{ls.innings1.wickets} ({formatOvers(ls.innings1.legal_balls)} ov)
                 </div>
               )}
               {ls?.innings2 && ls.innings2.batting_team_id === activeMatch.team_a_id && (
-                <div className="font-mono text-xs text-emerald-300 tabular-nums">
+                <div className="font-mono text-xs font-bold text-emerald-300 tabular-nums">
                   {ls.innings2.runs}/{ls.innings2.wickets} ({formatOvers(ls.innings2.legal_balls)} ov)
                 </div>
               )}
             </div>
           </div>
 
-          <span className="shrink-0 rounded-full border border-white/15 bg-black/40 px-2.5 py-0.5 font-display text-[10px] font-extrabold uppercase tracking-widest text-amber-300">
+          <span className="shrink-0 rounded-full border border-amber-300/50 bg-amber-400/20 px-2.5 py-0.5 font-display text-[11px] font-black uppercase tracking-widest text-amber-200">
             VS
           </span>
 
           <div className="flex items-center justify-end gap-2.5 min-w-0 text-right">
             <div className="min-w-0">
-              <div className="truncate font-display text-base font-bold text-white">
+              <div className="truncate font-display text-base font-extrabold text-white">
                 {teamB?.name ?? 'Team B'}
               </div>
               {ls?.innings1 && ls.innings1.batting_team_id === activeMatch.team_b_id && (
-                <div className="font-mono text-xs text-slate-300 tabular-nums">
+                <div className="font-mono text-xs font-semibold text-amber-200 tabular-nums">
                   {ls.innings1.runs}/{ls.innings1.wickets} ({formatOvers(ls.innings1.legal_balls)} ov)
                 </div>
               )}
               {ls?.innings2 && ls.innings2.batting_team_id === activeMatch.team_b_id && (
-                <div className="font-mono text-xs text-emerald-300 tabular-nums">
+                <div className="font-mono text-xs font-bold text-emerald-300 tabular-nums">
                   {ls.innings2.runs}/{ls.innings2.wickets} ({formatOvers(ls.innings2.legal_balls)} ov)
                 </div>
               )}
@@ -456,48 +482,51 @@ export function LiveScoreboardPage() {
 
         {/* Primary Live Score Block */}
         {activeInn ? (
-          <div className="mt-4 rounded-xl border border-white/10 bg-[#070D0A]/80 p-4">
+          <div className="mt-4 rounded-xl border border-white/15 bg-black/50 p-4 backdrop-blur-xs">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
-                <div className="text-[11px] font-semibold uppercase tracking-wider text-emerald-400">
-                  {battingTeam?.name} ·{' '}
-                  {ls.current_innings === 1 ? '1st Innings' : '2nd Innings (Chasing)'}
+                <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-300">
+                  <CricketBatSvg className="h-4 w-4" />
+                  <span>
+                    {battingTeam?.name} ·{' '}
+                    {ls.current_innings === 1 ? '1st Innings' : '2nd Innings (Chasing)'}
+                  </span>
                 </div>
                 <div
                   key={`${ls.seq}-${activeInn.runs}-${activeInn.wickets}`}
                   className="mt-0.5 flex items-baseline gap-2.5 animate-score-tick"
                 >
-                  <span className="font-display text-4xl sm:text-5xl font-extrabold tracking-tight tabular-nums text-white">
+                  <span className="font-display text-4xl sm:text-5xl font-black tracking-tight tabular-nums text-white">
                     {activeInn.runs}/{activeInn.wickets}
                   </span>
-                  <span className="font-mono text-base sm:text-lg font-medium tabular-nums text-slate-300">
+                  <span className="font-mono text-base sm:text-lg font-semibold tabular-nums text-emerald-300">
                     ({formatOvers(activeInn.legal_balls)} / {activeMatch.overs_limit} ov)
                   </span>
                 </div>
               </div>
 
               <div className="flex flex-wrap gap-3 text-right">
-                <div>
-                  <div className="text-[10px] uppercase tracking-wider text-slate-400">CRR</div>
-                  <div className="font-mono text-sm font-bold tabular-nums text-emerald-300">
+                <div className="rounded-lg bg-white/10 px-2.5 py-1">
+                  <div className="text-[10px] uppercase tracking-wider text-slate-300">CRR</div>
+                  <div className="font-mono text-sm font-extrabold tabular-nums text-emerald-300">
                     {calcRunRate(activeInn.runs, activeInn.legal_balls)}
                   </div>
                 </div>
                 {ls.current_innings === 2 && ls.target !== null && (
                   <>
-                    <div>
-                      <div className="text-[10px] uppercase tracking-wider text-slate-400">
+                    <div className="rounded-lg bg-amber-400/20 px-2.5 py-1 border border-amber-300/35">
+                      <div className="text-[10px] uppercase tracking-wider text-amber-200">
                         Target
                       </div>
-                      <div className="font-mono text-sm font-bold tabular-nums text-amber-300">
+                      <div className="font-mono text-sm font-extrabold tabular-nums text-amber-300">
                         {ls.target}
                       </div>
                     </div>
-                    <div>
-                      <div className="text-[10px] uppercase tracking-wider text-slate-400">
+                    <div className="rounded-lg bg-sky-400/20 px-2.5 py-1 border border-sky-300/35">
+                      <div className="text-[10px] uppercase tracking-wider text-sky-200">
                         RRR
                       </div>
-                      <div className="font-mono text-sm font-bold tabular-nums text-white">
+                      <div className="font-mono text-sm font-extrabold tabular-nums text-white">
                         {reqRunRate}
                       </div>
                     </div>
@@ -508,23 +537,23 @@ export function LiveScoreboardPage() {
 
             {/* Chase / Innings Break / Result Banner + GPU Chase Progress Bar */}
             {activeMatch.status === 'completed' && activeMatch.result_text ? (
-              <div className="mt-3 flex items-center gap-2 rounded-lg border border-amber-400/40 bg-gradient-to-r from-emerald-500/20 to-amber-500/20 px-3 py-2 text-xs font-extrabold text-amber-100">
+              <div className="mt-3 flex items-center gap-2 rounded-lg border border-amber-300/60 bg-gradient-to-r from-emerald-500/30 to-amber-500/30 px-3 py-2 text-xs font-extrabold text-amber-100">
                 <Trophy className="h-4 w-4 text-amber-300 shrink-0" />
                 <span>{activeMatch.result_text}</span>
               </div>
             ) : ls.phase === 'innings_break' ? (
-              <div className="mt-3 rounded-lg border border-amber-500/30 bg-amber-500/15 px-3 py-2 text-xs font-bold text-amber-200">
+              <div className="mt-3 rounded-lg border border-amber-300/50 bg-amber-500/25 px-3 py-2 text-xs font-bold text-amber-100">
                 Innings Break · {bowlingTeam?.name} need {ls.target} runs to win in{' '}
                 {activeMatch.overs_limit} overs
               </div>
             ) : (
               ls.current_innings === 2 &&
               runsNeeded !== null && (
-                <div className="mt-3 space-y-1.5 rounded-lg border border-emerald-500/25 bg-emerald-500/10 px-3 py-2">
-                  <div className="flex items-center justify-between text-xs font-semibold text-emerald-200 tabular-nums">
+                <div className="mt-3 space-y-1.5 rounded-lg border border-emerald-400/40 bg-emerald-500/15 px-3 py-2">
+                  <div className="flex items-center justify-between text-xs font-bold text-emerald-100 tabular-nums">
                     <span>
                       {battingTeam?.short_name ?? 'Batting'} need{' '}
-                      <strong className="text-white">{runsNeeded}</strong>{' '}
+                      <strong className="text-amber-300">{runsNeeded}</strong>{' '}
                       {runsNeeded === 1 ? 'run' : 'runs'} in{' '}
                       <strong className="text-white">{ballsRemaining}</strong>{' '}
                       {ballsRemaining === 1 ? 'ball' : 'balls'}
@@ -533,10 +562,10 @@ export function LiveScoreboardPage() {
                       {Math.round((chaseProgress ?? 0) * 100)}%
                     </span>
                   </div>
-                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-black/50">
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-black/60">
                     <div
                       style={{ transform: `scaleX(${chaseProgress ?? 0})` }}
-                      className="h-full w-full origin-left rounded-full bg-gradient-to-r from-emerald-400 to-amber-400 transition-transform duration-300"
+                      className="h-full w-full origin-left rounded-full bg-gradient-to-r from-emerald-400 via-yellow-400 to-orange-400 transition-transform duration-300"
                     />
                   </div>
                 </div>
@@ -544,18 +573,19 @@ export function LiveScoreboardPage() {
             )}
 
             {/* Lively Box-Cricket Commentary Strip */}
-            <div className="mt-3 flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-xs text-slate-200">
-              <Flame className="h-3.5 w-3.5 shrink-0 text-amber-400" />
+            <div className="mt-3 flex items-center gap-2 rounded-lg border border-amber-300/25 bg-gradient-to-r from-amber-500/10 to-emerald-500/10 px-3 py-2 text-xs font-medium text-white">
+              <Flame className="h-4 w-4 shrink-0 text-amber-300" />
               <span>{commentary}</span>
             </div>
 
             {/* Current Over Balls */}
-            <div className="mt-3.5 border-t border-white/10 pt-3">
+            <div className="mt-3.5 border-t border-white/15 pt-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-sky-200">
+                  <CricketBallSvg className="h-4 w-4" />
                   {activeInn.needs_next_bowler ? 'Last Over Completed' : 'This Over'}
                 </span>
-                <span className="font-mono text-[11px] text-slate-400 tabular-nums">
+                <span className="font-mono text-[11px] text-slate-200 tabular-nums">
                   Extras: {activeInn.extras.total} (WD {activeInn.extras.wides}, NB{' '}
                   {activeInn.extras.no_balls})
                 </span>
@@ -570,28 +600,37 @@ export function LiveScoreboardPage() {
                     />
                   ))
                 ) : (
-                  <span className="text-xs text-slate-500">New over ready to start</span>
+                  <span className="text-xs text-slate-300">New over ready to start</span>
                 )}
               </div>
             </div>
           </div>
         ) : (
-          <div className="mt-4 rounded-xl border border-white/10 bg-[#070D0A]/60 p-4 text-center text-xs text-slate-300">
-            Match scheduled for {activeMatch.overs_limit} overs per side. Waiting for toss & opening lineup.
+          <div className="mt-4 rounded-xl border border-white/15 bg-black/45 p-5 text-center space-y-2">
+            <div className="flex justify-center gap-2">
+              <CricketBatSvg className="h-8 w-8" />
+              <CricketWicketsSvg className="h-8 w-8" />
+              <CricketHelmetSvg className="h-8 w-8" />
+            </div>
+            <p className="text-xs font-medium text-slate-200">
+              Match scheduled for {activeMatch.overs_limit} overs per side. Waiting for toss & opening lineup.
+            </p>
           </div>
         )}
 
         {tossWinner && activeMatch.toss_decision && (
-          <div className="mt-2.5 text-[11px] text-slate-300">
-            Toss: <span className="text-white font-semibold">{tossWinner.name}</span> won the toss
-            and elected to <span className="text-white font-semibold">{activeMatch.toss_decision}</span> first.
+          <div className="mt-2.5 text-[11px] text-slate-200">
+            Toss: <span className="text-amber-300 font-bold">{tossWinner.name}</span> won the toss
+            and elected to <span className="text-emerald-300 font-bold">{activeMatch.toss_decision}</span> first.
           </div>
         )}
       </section>
 
       {/* Interactive Spectator Cheer Bar (zero DB cost) */}
-      <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-black/40 p-3">
-        {/* Floating animated cheers */}
+      <div
+        style={{ backgroundColor: 'var(--turf-card)' }}
+        className="relative overflow-hidden rounded-2xl border border-amber-400/35 p-3 shadow-lg"
+      >
         <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-4 h-20">
           {cheers.map((c) => (
             <span
@@ -605,26 +644,27 @@ export function LiveScoreboardPage() {
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="text-xs font-semibold text-slate-300">
-            Turf Hype Zone{' '}
+          <div className="flex items-center gap-2 text-xs font-extrabold text-white">
+            <CricketWicketsSvg className="h-5 w-5" />
+            <span>Turf Hype Zone</span>
             {cheerTally > 0 && (
-              <span className="ml-1.5 rounded-full bg-amber-400/20 px-2 py-0.5 font-mono text-[10px] font-bold text-amber-300">
+              <span className="rounded-full bg-amber-400 px-2 py-0.5 font-mono text-[10px] font-black text-black">
                 {cheerTally} cheers
               </span>
             )}
           </div>
           <div className="flex items-center gap-1.5">
             {[
-              { emoji: '🏏', label: 'Shot!' },
-              { emoji: '🔥', label: 'Sixer!' },
-              { emoji: '🎯', label: 'Out!' },
-              { emoji: '👏', label: 'Clap!' },
+              { emoji: '🏏', label: 'Shot!', cls: 'bg-emerald-500/25 border-emerald-400/50' },
+              { emoji: '🔥', label: 'Sixer!', cls: 'bg-amber-500/25 border-amber-400/50' },
+              { emoji: '🎯', label: 'Out!', cls: 'bg-rose-500/25 border-rose-400/50' },
+              { emoji: '👏', label: 'Clap!', cls: 'bg-sky-500/25 border-sky-400/50' },
             ].map((item) => (
               <button
                 key={item.label}
                 type="button"
                 onClick={() => triggerCheer(item.emoji)}
-                className="inline-flex items-center gap-1 rounded-xl border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs font-semibold text-white tap-feedback hover:border-emerald-400/40 hover:bg-white/10"
+                className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-bold text-white tap-feedback ${item.cls}`}
               >
                 <span>{item.emoji}</span>
                 <span className="hidden sm:inline">{item.label}</span>
@@ -653,9 +693,12 @@ export function LiveScoreboardPage() {
 
           <div className="grid gap-3 sm:grid-cols-2">
             {/* Batsmen at crease */}
-            <div className="rounded-2xl border border-white/10 bg-[#0E1813]/90 p-4">
-              <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                Batsmen at Crease
+            <div
+              style={{ backgroundColor: 'var(--turf-card)' }}
+              className="rounded-2xl border border-emerald-400/30 p-4"
+            >
+              <div className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-emerald-300">
+                <CricketHelmetSvg className="h-4 w-4" /> Batsmen at Crease
               </div>
               <div className="mt-2.5 space-y-2.5">
                 {[
@@ -669,8 +712,8 @@ export function LiveScoreboardPage() {
                       key={slot.data.player_id || idx}
                       className={`flex items-center justify-between rounded-xl px-3 py-2 ${
                         slot.isStriker
-                          ? 'border border-emerald-500/35 bg-emerald-500/12'
-                          : 'border border-white/5 bg-[#070D0A]/60'
+                          ? 'border border-amber-300/50 bg-emerald-500/20'
+                          : 'border border-white/10 bg-black/35'
                       }`}
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
@@ -684,20 +727,20 @@ export function LiveScoreboardPage() {
                           <div className="truncate text-sm font-bold text-white">
                             {p?.name ?? 'Batter'}
                             {slot.isStriker && (
-                              <span className="ml-1.5 text-emerald-400">*</span>
+                              <span className="ml-1.5 text-amber-300">*</span>
                             )}
                           </div>
-                          <div className="font-mono text-[11px] text-slate-400 tabular-nums">
+                          <div className="font-mono text-[11px] text-slate-300 tabular-nums">
                             4s: {slot.data.fours} · 6s: {slot.data.sixes} · SR{' '}
                             {calcStrikeRate(slot.data.runs, slot.data.balls)}
                           </div>
                         </div>
                       </div>
                       <div className="text-right font-mono tabular-nums">
-                        <span className="text-lg font-extrabold text-white">
+                        <span className="text-lg font-extrabold text-amber-300">
                           {slot.data.runs}
                         </span>
-                        <span className="ml-0.5 text-xs text-slate-400">
+                        <span className="ml-0.5 text-xs text-slate-300">
                           ({slot.data.balls})
                         </span>
                       </div>
@@ -705,18 +748,21 @@ export function LiveScoreboardPage() {
                   );
                 })}
                 {!striker && !nonStriker && (
-                  <div className="text-xs text-slate-500">Selecting batsmen...</div>
+                  <div className="text-xs text-slate-400">Selecting batsmen...</div>
                 )}
               </div>
             </div>
 
             {/* Current Bowler */}
-            <div className="rounded-2xl border border-white/10 bg-[#0E1813]/90 p-4">
-              <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                Current Bowler
+            <div
+              style={{ backgroundColor: 'var(--turf-card)' }}
+              className="rounded-2xl border border-sky-400/30 p-4"
+            >
+              <div className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-sky-300">
+                <CricketBallSvg className="h-4 w-4" /> Current Bowler
               </div>
               {bowler ? (
-                <div className="mt-2.5 rounded-xl border border-white/10 bg-[#070D0A]/60 p-3">
+                <div className="mt-2.5 rounded-xl border border-white/15 bg-black/40 p-3">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2.5 min-w-0">
                       <PlayerAvatar
@@ -729,16 +775,16 @@ export function LiveScoreboardPage() {
                         <div className="truncate text-sm font-bold text-white">
                           {playerMap[bowler.player_id]?.name ?? 'Bowler'}
                         </div>
-                        <div className="text-[11px] text-slate-400">
+                        <div className="text-[11px] text-sky-200">
                           {bowlingTeam?.name}
                         </div>
                       </div>
                     </div>
                     <div className="text-right font-mono tabular-nums">
-                      <span className="text-lg font-extrabold text-emerald-300">
+                      <span className="text-lg font-extrabold text-amber-300">
                         {bowler.wickets}-{bowler.runs}
                       </span>
-                      <div className="text-[11px] text-slate-400">
+                      <div className="text-[11px] text-slate-300">
                         {formatOvers(bowler.legal_balls)} ov · Econ{' '}
                         {calcEconomy(bowler.runs, bowler.legal_balls)}
                       </div>
@@ -746,7 +792,7 @@ export function LiveScoreboardPage() {
                   </div>
                 </div>
               ) : (
-                <div className="mt-3 text-xs text-slate-500">Selecting next bowler...</div>
+                <div className="mt-3 text-xs text-slate-400">Selecting next bowler...</div>
               )}
             </div>
           </div>
@@ -757,14 +803,17 @@ export function LiveScoreboardPage() {
       {activeInn && (
         <div className="space-y-3">
           <div className="flex items-center justify-between">
-            <div className="inline-flex rounded-xl border border-white/10 bg-[#0E1813] p-1">
+            <div
+              style={{ backgroundColor: 'var(--turf-card)' }}
+              className="inline-flex rounded-xl border border-white/15 p-1"
+            >
               <button
                 type="button"
                 onClick={() => setTab('overview')}
-                className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                className={`rounded-lg px-3.5 py-1.5 text-xs font-bold transition-colors ${
                   tab === 'overview'
-                    ? 'bg-emerald-500 text-black'
-                    : 'text-slate-300 hover:text-white'
+                    ? 'bg-emerald-400 text-black'
+                    : 'text-slate-200 hover:text-white'
                 }`}
               >
                 Over Momentum
@@ -772,10 +821,10 @@ export function LiveScoreboardPage() {
               <button
                 type="button"
                 onClick={() => setTab('scorecard')}
-                className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                className={`rounded-lg px-3.5 py-1.5 text-xs font-bold transition-colors ${
                   tab === 'scorecard'
-                    ? 'bg-emerald-500 text-black'
-                    : 'text-slate-300 hover:text-white'
+                    ? 'bg-emerald-400 text-black'
+                    : 'text-slate-200 hover:text-white'
                 }`}
               >
                 Full Scorecard
@@ -784,7 +833,7 @@ export function LiveScoreboardPage() {
 
             <Link
               to={`/matches/${activeMatch.id}`}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-400 hover:text-emerald-300"
+              className="inline-flex items-center gap-1 text-xs font-bold text-amber-300 hover:text-amber-200"
             >
               Match Center <ArrowRight className="h-3.5 w-3.5" />
             </Link>
@@ -813,14 +862,17 @@ export function LiveScoreboardPage() {
             <div className="space-y-3">
               <OverMomentumChart overs={activeInn.recent_overs} />
 
-              <div className="rounded-2xl border border-white/10 bg-[#0E1813]/90 p-4 space-y-2.5">
+              <div
+                style={{ backgroundColor: 'var(--turf-card)' }}
+                className="rounded-2xl border border-white/15 p-4 space-y-2.5"
+              >
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-300">
                     Recent Completed Overs
                   </span>
                   <Link
                     to="/matches"
-                    className="text-xs font-medium text-emerald-400 hover:underline"
+                    className="text-xs font-bold text-amber-300 hover:underline"
                   >
                     All Matches ({matches.length})
                   </Link>
@@ -830,14 +882,14 @@ export function LiveScoreboardPage() {
                     {[...activeInn.recent_overs].reverse().map((ov) => (
                       <div
                         key={ov.over_no}
-                        className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/5 bg-[#070D0A]/70 px-3 py-2"
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-black/35 px-3 py-2"
                       >
                         <div className="text-xs">
-                          <span className="font-mono font-bold text-emerald-300">
+                          <span className="font-mono font-extrabold text-amber-300">
                             Over {ov.over_no}
                           </span>
-                          <span className="mx-1.5 text-slate-600">·</span>
-                          <span className="text-slate-300">
+                          <span className="mx-1.5 text-slate-500">·</span>
+                          <span className="text-slate-200">
                             {playerMap[ov.bowler_id]?.name ?? 'Bowler'}
                           </span>
                         </div>
@@ -845,7 +897,7 @@ export function LiveScoreboardPage() {
                           {ov.balls.map((b, i) => (
                             <BallPill key={i} ball={b} compact />
                           ))}
-                          <span className="ml-1.5 font-mono text-xs font-bold text-white tabular-nums">
+                          <span className="ml-1.5 font-mono text-xs font-extrabold text-white tabular-nums">
                             {ov.runs}r{ov.wickets > 0 ? `/${ov.wickets}w` : ''}
                           </span>
                         </div>
@@ -853,7 +905,7 @@ export function LiveScoreboardPage() {
                     ))}
                   </div>
                 ) : (
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-slate-300">
                     Over-by-over breakdown will appear after the 1st over is completed.
                   </p>
                 )}

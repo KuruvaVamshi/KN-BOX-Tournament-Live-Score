@@ -8,6 +8,7 @@ import {
 } from '../../services/tournamentStore';
 import type { Match, MatchStatus, Team } from '../../types/tournament';
 import { TeamAvatar } from '../../components/Avatars';
+import { StadiumMatchdayBanner } from '../../components/CricketArt';
 
 export function MatchesPage() {
   const [teams, setTeams] = useState<Team[]>([]);
@@ -56,14 +57,10 @@ export function MatchesPage() {
 
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="font-display text-2xl font-extrabold text-white">
-          Tournament Matches
-        </h1>
-        <p className="text-xs text-slate-400">
-          Tap any match to inspect its full scorecard and ball-by-ball summary.
-        </p>
-      </div>
+      <StadiumMatchdayBanner
+        title="Tournament Fixtures & Results"
+        subtitle="Tap any match to open live & completed scorecards"
+      />
 
       {/* Filter tabs */}
       <div className="flex gap-1.5 overflow-x-auto pb-1">
@@ -79,10 +76,10 @@ export function MatchesPage() {
             key={key}
             type="button"
             onClick={() => setFilter(key)}
-            className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+            className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-bold transition-colors ${
               filter === key
-                ? 'border-emerald-400/50 bg-emerald-500 text-black'
-                : 'border-white/10 bg-[#0E1813] text-slate-300 hover:text-white'
+                ? 'border-amber-300 bg-emerald-400 text-black shadow-md'
+                : 'border-white/15 bg-black/35 text-slate-200 hover:text-white'
             }`}
           >
             {label}
@@ -122,8 +119,13 @@ export function MatchesPage() {
               <Link
                 key={match.id}
                 to={`/matches/${match.id}`}
-                className="block rounded-2xl border border-white/10 bg-[#0E1813] p-4 card-hover"
+                style={{ backgroundColor: 'var(--turf-card)' }}
+                className="relative overflow-hidden block rounded-2xl border border-white/15 p-4 card-hover shadow-lg"
               >
+                <div
+                  aria-hidden
+                  className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-emerald-400 via-amber-400 to-sky-400"
+                />
                 <div className="flex items-center justify-between gap-2 text-xs">
                   <span className="font-medium text-slate-300">
                     {getMatchHeadline(

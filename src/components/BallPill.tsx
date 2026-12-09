@@ -12,13 +12,13 @@ export function BallPill({
   const kindStyle: Record<BallChip['kind'], string> = {
     normal:
       ball.label === '0'
-        ? 'bg-white/5 text-slate-400 border-white/10'
-        : 'bg-white/10 text-white border-white/20',
-    four: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/50 font-bold',
-    six: 'bg-amber-500/25 text-amber-300 border-amber-400/60 font-bold',
-    wide: 'bg-sky-500/15 text-sky-300 border-sky-400/40',
-    noball: 'bg-orange-500/20 text-orange-300 border-orange-400/45',
-    wicket: 'bg-rose-500/25 text-rose-300 border-rose-400/60 font-bold',
+        ? 'bg-white/10 text-slate-300 border-white/20'
+        : 'bg-white/20 text-white border-white/35 font-semibold',
+    four: 'bg-gradient-to-br from-emerald-400 to-teal-500 text-black border-emerald-200 font-black shadow-md',
+    six: 'bg-gradient-to-br from-amber-300 via-amber-400 to-orange-500 text-black border-yellow-200 font-black shadow-md',
+    wide: 'bg-sky-500/30 text-sky-100 border-sky-300/60 font-bold',
+    noball: 'bg-orange-500/35 text-orange-100 border-orange-300/60 font-bold',
+    wicket: 'bg-gradient-to-br from-rose-500 to-red-600 text-white border-rose-200 font-black shadow-md',
   };
 
   const sizing = compact
