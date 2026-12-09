@@ -6,6 +6,7 @@ import {
   onAuthChange,
   signOutAdmin,
 } from '../services/tournamentStore';
+import { confirmAction, toastInfo } from '../utils/sweetAlert';
 import { QRCodeModal } from './QRCodeModal';
 
 export function AdminLayout() {
@@ -31,7 +32,14 @@ export function AdminLayout() {
   }
 
   const handleLogout = async () => {
+    const ok = await confirmAction({
+      title: 'Log out of Admin?',
+      text: 'You will need your admin password to score matches again.',
+      confirmText: 'Log Out',
+    });
+    if (!ok) return;
     await signOutAdmin();
+    toastInfo('Logged out');
     navigate('/admin/login', { replace: true });
   };
 

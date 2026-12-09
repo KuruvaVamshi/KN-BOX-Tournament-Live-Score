@@ -8,6 +8,7 @@ import {
   getSessionEmail,
   signInAdmin,
 } from '../../services/tournamentStore';
+import { alertError, toastSuccess } from '../../utils/sweetAlert';
 
 export function AdminLoginPage() {
   const [email, setEmail] = useState('');
@@ -28,9 +29,12 @@ export function AdminLoginPage() {
     setSubmitting(true);
     try {
       await signInAdmin(email, password);
+      toastSuccess('Signed in to KN Box Cricket Admin');
       navigate('/admin', { replace: true });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Login failed');
+      const msg = err instanceof Error ? err.message : 'Login failed';
+      setError(msg);
+      alertError('Admin Login Failed', msg);
     } finally {
       setSubmitting(false);
     }

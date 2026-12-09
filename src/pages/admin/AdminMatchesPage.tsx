@@ -9,6 +9,12 @@ import {
 } from '../../services/tournamentStore';
 import type { Match, Team } from '../../types/tournament';
 import { TeamAvatar } from '../../components/Avatars';
+import {
+  alertError,
+  alertWarning,
+  confirmAction,
+  toastSuccess,
+} from '../../utils/sweetAlert';
 
 export function AdminMatchesPage() {
   const [teams, setTeams] = useState<Team[]>([]);
@@ -52,7 +58,7 @@ export function AdminMatchesPage() {
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!teamAId || !teamBId || teamAId === teamBId) {
-      setError('Pick two different teams.');
+      await alertWarning('Select Different Teams', 'Team A and Team B must be different.');
       return;
     }
     setCreating(true);
@@ -69,20 +75,32 @@ export function AdminMatchesPage() {
       });
       setTitle('');
       await load();
+      toastSuccess('Match scheduled!');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to create match');
+      const msg = err instanceof Error ? err.message : 'Failed to create match';
+      setError(msg);
+      alertError('Could Not Schedule Match', msg);
     } finally {
       setCreating(false);
     }
   };
 
   const handleDelete = async (match: Match) => {
-    if (!window.confirm('Delete this match and its ball-by-ball history?')) return;
+    const ok = await confirmAction({
+      title: 'Delete this match?',
+      text: 'This removes the fixture and all ball-by-ball history.',
+      confirmText: 'Yes, Delete Match',
+      danger: true,
+    });
+    if (!ok) return;
     try {
       await deleteMatch(match.id);
       await load();
+      toastSuccess('Match deleted');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to delete match');
+      const msg = err instanceof Error ? err.message : 'Failed to delete match';
+      setError(msg);
+      alertError('Delete Failed', msg);
     }
   };
 

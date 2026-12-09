@@ -11,6 +11,11 @@ import {
 } from 'lucide-react';
 import { isSupabaseConfigured } from '../../lib/supabase';
 import {
+  alertError,
+  confirmAction,
+  toastSuccess,
+} from '../../utils/sweetAlert';
+import {
   deletePlayer,
   deleteTeam,
   fetchTournamentBundle,
@@ -119,7 +124,9 @@ export function AdminTeamsPage() {
       const url = await uploadImage('teams', file);
       setTeamModal((prev) => ({ ...prev, logoUrl: url }));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Logo upload failed');
+      const msg = err instanceof Error ? err.message : 'Logo upload failed';
+      setError(msg);
+      alertError('Upload Failed', msg);
     } finally {
       setUploadingLogo(false);
     }
@@ -147,21 +154,33 @@ export function AdminTeamsPage() {
       setTeamModal((prev) => ({ ...prev, open: false }));
       await load();
       setSelectedTeamId(saved.id);
+      toastSuccess(teamModal.editing ? 'Team updated!' : 'Team added!');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to save team');
+      const msg = err instanceof Error ? err.message : 'Failed to save team';
+      setError(msg);
+      alertError('Could Not Save Team', msg);
     } finally {
       setSaving(false);
     }
   };
 
   const handleDeleteTeam = async (team: Team) => {
-    if (!window.confirm(`Delete team "${team.name}" and all its players?`)) return;
+    const ok = await confirmAction({
+      title: `Delete "${team.name}"?`,
+      text: 'This will remove the team and all of its players.',
+      confirmText: 'Yes, Delete Team',
+      danger: true,
+    });
+    if (!ok) return;
     setError(null);
     try {
       await deleteTeam(team.id);
       await load();
+      toastSuccess(`Deleted ${team.name}`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not delete team');
+      const msg = err instanceof Error ? err.message : 'Could not delete team';
+      setError(msg);
+      alertError('Cannot Delete Team', msg);
     }
   };
 
@@ -197,7 +216,9 @@ export function AdminTeamsPage() {
       const url = await uploadImage('players', file);
       setPlayerModal((prev) => ({ ...prev, photoUrl: url }));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Photo upload failed');
+      const msg = err instanceof Error ? err.message : 'Photo upload failed';
+      setError(msg);
+      alertError('Upload Failed', msg);
     } finally {
       setUploadingPhoto(false);
     }
@@ -223,20 +244,32 @@ export function AdminTeamsPage() {
       });
       setPlayerModal((prev) => ({ ...prev, open: false }));
       await load();
+      toastSuccess(playerModal.editing ? 'Player updated!' : 'Player added!');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to save player');
+      const msg = err instanceof Error ? err.message : 'Failed to save player';
+      setError(msg);
+      alertError('Cannot Save Player', msg);
     } finally {
       setSaving(false);
     }
   };
 
   const handleDeletePlayer = async (p: Player) => {
-    if (!window.confirm(`Remove player "${p.name}"?`)) return;
+    const ok = await confirmAction({
+      title: `Remove "${p.name}"?`,
+      text: 'This player will be removed from the team squad.',
+      confirmText: 'Remove Player',
+      danger: true,
+    });
+    if (!ok) return;
     try {
       await deletePlayer(p.id);
       await load();
+      toastSuccess(`Removed ${p.name}`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to remove player');
+      const msg = err instanceof Error ? err.message : 'Failed to remove player';
+      setError(msg);
+      alertError('Delete Failed', msg);
     }
   };
 
@@ -261,8 +294,11 @@ export function AdminTeamsPage() {
         photo_url: url,
       });
       await load();
+      toastSuccess(`Updated photo for ${p.name}`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Quick photo upload failed');
+      const msg = err instanceof Error ? err.message : 'Quick photo upload failed';
+      setError(msg);
+      alertError('Photo Upload Failed', msg);
     } finally {
       setQuickUploadingId(null);
     }
@@ -293,10 +329,17 @@ export function AdminTeamsPage() {
           {!isSupabaseConfigured && (
             <button
               type="button"
-              onClick={() => {
-                if (window.confirm('Reset local demo data back to sample tournament?')) {
+              onClick={async () => {
+                const ok = await confirmAction({
+                  title: 'Reset Demo Data?',
+                  text: 'Restore sample teams, players, and matches.',
+                  confirmText: 'Reset Demo',
+                  danger: true,
+                });
+                if (ok) {
                   resetDemoData();
-                  load();
+                  await load();
+                  toastSuccess('Demo data reset');
                 }
               }}
               className="inline-flex items-center gap-1.5 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs font-semibold text-amber-200 hover:bg-amber-500/20"

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Check, Copy, Download, QrCode, X } from 'lucide-react';
+import { toastSuccess } from '../utils/sweetAlert';
 
 export function QRCodeModal({
   open,
@@ -35,6 +36,7 @@ export function QRCodeModal({
     try {
       await navigator.clipboard.writeText(shareUrl);
       setCopied(true);
+      toastSuccess('Live URL copied!');
       setTimeout(() => setCopied(false), 1800);
     } catch {
       // ignore clipboard restrictions

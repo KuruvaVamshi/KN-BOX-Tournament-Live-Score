@@ -20,6 +20,7 @@ import {
 import {
   fetchTournamentBundle,
   subscribeToMatch,
+  subscribeToMatchesList,
 } from '../../services/tournamentStore';
 import type { BallChip, Match, Player, Team } from '../../types/tournament';
 import { PlayerAvatar, TeamAvatar } from '../../components/Avatars';
@@ -133,15 +134,19 @@ export function LiveScoreboardPage() {
   }, [liveMatches, matches, selectedLiveId]);
 
   useEffect(() => {
-    if (!activeMatch || activeMatch.status !== 'live') return;
-    return subscribeToMatch(
-      activeMatch.id,
-      (updated) => {
-        setMatches((prev) => prev.map((m) => (m.id === updated.id ? updated : m)));
-      },
-      setSyncMode
-    );
-  }, [activeMatch?.id, activeMatch?.status]);
+    if (!activeMatch) return;
+    if (activeMatch.status === 'live') {
+      return subscribeToMatch(
+        activeMatch.id,
+        (updated) => {
+          setMatches((prev) => prev.map((m) => (m.id === updated.id ? updated : m)));
+        },
+        setSyncMode
+      );
+    }
+    // Wait on match list updates so spectators auto-switch when an upcoming match starts!
+    return subscribeToMatchesList(loadAll);
+  }, [activeMatch?.id, activeMatch?.status, loadAll]);
 
   const teamMap = useMemo(
     () => Object.fromEntries(teams.map((t) => [t.id, t])),

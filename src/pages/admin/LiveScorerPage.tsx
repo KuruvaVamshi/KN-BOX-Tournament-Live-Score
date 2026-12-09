@@ -6,6 +6,7 @@ import {
   ArrowLeftRight,
   CheckCircle2,
   CloudOff,
+  Coins,
   Flag,
   RefreshCw,
   RotateCcw,
@@ -47,9 +48,18 @@ import type {
   Team,
   TossDecision,
 } from '../../types/tournament';
-import { PlayerAvatar } from '../../components/Avatars';
+import { PlayerAvatar, TeamAvatar } from '../../components/Avatars';
 import { BallPill } from '../../components/BallPill';
 import { FullScorecard } from '../../components/FullScorecard';
+import {
+  alertCoinFlip,
+  alertError,
+  alertSuccess,
+  alertTrophy,
+  alertWarning,
+  confirmAction,
+  toastSuccess,
+} from '../../utils/sweetAlert';
 
 const DISMISSALS: DismissalType[] = [
   'Bowled',
@@ -76,9 +86,9 @@ export function LiveScorerPage() {
   >('saved');
   const [pendingCount, setPendingCount] = useState(0);
 
-  // Toss & Openers setup state (Innings 1)
+  // Toss & Openers setup state (Innings 1) — explicitly empty so admin chooses intentionally
   const [tossWinnerId, setTossWinnerId] = useState('');
-  const [tossDecision, setTossDecision] = useState<TossDecision>('bat');
+  const [tossDecision, setTossDecision] = useState<TossDecision | ''>('');
   const [openStrikerId, setOpenStrikerId] = useState('');
   const [openNonStrikerId, setOpenNonStrikerId] = useState('');
   const [openBowlerId, setOpenBowlerId] = useState('');
@@ -201,14 +211,8 @@ export function LiveScorerPage() {
     return map;
   }, [players]);
 
-  // Default toss winner when match loads
-  useEffect(() => {
-    if (!match) return;
-    if (!tossWinnerId) setTossWinnerId(match.team_a_id);
-  }, [match, tossWinnerId]);
-
   const tossBattingFirstId = useMemo(() => {
-    if (!match || !tossWinnerId) return '';
+    if (!match || !tossWinnerId || !tossDecision) return '';
     const other =
       tossWinnerId === match.team_a_id ? match.team_b_id : match.team_a_id;
     return tossDecision === 'bat' ? tossWinnerId : other;
@@ -221,26 +225,20 @@ export function LiveScorerPage() {
       : match.team_a_id;
   }, [match, tossBattingFirstId]);
 
-  // Reset openers whenever batting/bowling team changes in setup
+  // Reset openers whenever batting/bowling team changes in setup (require deliberate pick)
   useEffect(() => {
-    if (!tossBattingFirstId || !tossBowlingFirstId) return;
-    const batSquad = playersByTeam[tossBattingFirstId] ?? [];
-    const bowlSquad = playersByTeam[tossBowlingFirstId] ?? [];
-    setOpenStrikerId(batSquad[0]?.id ?? '');
-    setOpenNonStrikerId(batSquad[1]?.id ?? '');
-    setOpenBowlerId(bowlSquad[0]?.id ?? '');
-  }, [tossBattingFirstId, tossBowlingFirstId, playersByTeam]);
+    setOpenStrikerId('');
+    setOpenNonStrikerId('');
+    setOpenBowlerId('');
+  }, [tossBattingFirstId, tossBowlingFirstId]);
 
-  // Initialize innings 2 defaults on innings break
+  // Reset innings 2 selectors on innings break
   useEffect(() => {
-    if (match?.live_state?.phase !== 'innings_break' || !match.live_state.innings1) return;
-    const inn1 = match.live_state.innings1;
-    const bat2 = playersByTeam[inn1.bowling_team_id] ?? [];
-    const bowl2 = playersByTeam[inn1.batting_team_id] ?? [];
-    setInn2StrikerId((prev) => prev || bat2[0]?.id || '');
-    setInn2NonStrikerId((prev) => prev || bat2[1]?.id || '');
-    setInn2BowlerId((prev) => prev || bowl2[0]?.id || '');
-  }, [match?.live_state?.phase, match?.live_state?.innings1, playersByTeam]);
+    if (match?.live_state?.phase !== 'innings_break') return;
+    setInn2StrikerId('');
+    setInn2NonStrikerId('');
+    setInn2BowlerId('');
+  }, [match?.live_state?.phase]);
 
   if (loading) {
     return <div className="h-56 rounded-2xl bg-[#0E1813] animate-pulse" />;
@@ -302,22 +300,47 @@ export function LiveScorerPage() {
       });
       setMatch(updated);
       setSyncState('saved');
+      return true;
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Update failed');
+      const msg = err instanceof Error ? err.message : 'Update failed';
+      setError(msg);
+      alertError('Action Failed', msg);
       setSyncState('saved');
+      return false;
     } finally {
       setBusy(false);
     }
   };
 
+  const handleFlipCoin = async () => {
+    if (!teamA || !teamB) return;
+    const isHeads = Math.random() < 0.5;
+    const winner = isHeads ? teamA : teamB;
+    setTossWinnerId(winner.id);
+    await alertCoinFlip(winner.name, isHeads ? 'HEADS' : 'TAILS');
+  };
+
   const handleStartMatch1 = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!tossWinnerId || !tossDecision) {
+      await alertWarning(
+        'Complete the Toss First',
+        'Please select which team won the toss and whether they chose to Bat or Bowl.'
+      );
+      return;
+    }
     if (!openStrikerId || !openBowlerId) {
-      setError('Select opening striker and opening bowler (ensure both teams have players).');
+      await alertWarning(
+        'Select Opening Players',
+        'Please pick the opening Striker and Opening Bowler.'
+      );
       return;
     }
     if (openNonStrikerId && openStrikerId === openNonStrikerId) {
-      setError('Striker and non-striker must be different players.');
+      await alertWarning(
+        'Invalid Lineup',
+        'Striker and Non-Striker must be two different players.'
+      );
       return;
     }
     const nextLive = startMatchInnings1({
@@ -329,7 +352,7 @@ export function LiveScorerPage() {
       nonStrikerId: openNonStrikerId || null,
       bowlerId: openBowlerId,
     });
-    await applyNonBallTransition({
+    const ok = await applyNonBallTransition({
       nextLiveState: nextLive,
       nextStatus: 'live',
       tossWinnerId,
@@ -338,16 +361,27 @@ export function LiveScorerPage() {
       winnerId: null,
       resultText: null,
     });
+    if (ok) {
+      toastSuccess(
+        `Match Live! ${teamMap[tossWinnerId]?.short_name ?? 'Toss winner'} chose to ${tossDecision}`
+      );
+    }
   };
 
   const handleStartInnings2 = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!inn2StrikerId || !inn2BowlerId) {
-      setError('Select 2nd innings opening striker and bowler.');
+      await alertWarning(
+        'Select 2nd Innings Openers',
+        'Please select the opening Striker and Opening Bowler.'
+      );
       return;
     }
     if (inn2NonStrikerId && inn2StrikerId === inn2NonStrikerId) {
-      setError('Striker and non-striker must be different players.');
+      await alertWarning(
+        'Invalid Lineup',
+        'Striker and Non-Striker must be two different players.'
+      );
       return;
     }
     const nextLive = startInnings2({
@@ -356,10 +390,11 @@ export function LiveScorerPage() {
       nonStrikerId: inn2NonStrikerId || null,
       bowlerId: inn2BowlerId,
     });
-    await applyNonBallTransition({
+    const ok = await applyNonBallTransition({
       nextLiveState: nextLive,
       nextStatus: 'live',
     });
+    if (ok) toastSuccess('2nd Innings Started!');
   };
 
   const handleScoreBall = (input: BallInput) => {
@@ -400,8 +435,19 @@ export function LiveScorerPage() {
           : prev
       );
       runFlush();
+
+      if (res.nextStatus === 'completed') {
+        alertTrophy('Match Complete!', res.resultText ?? 'Match finished');
+      } else if (res.nextState.phase === 'innings_break') {
+        alertSuccess(
+          '1st Innings Complete!',
+          `Target set: ${res.nextState.target} runs in ${match.overs_limit} overs.`
+        );
+      }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not record ball');
+      const msg = err instanceof Error ? err.message : 'Could not record ball';
+      setError(msg);
+      alertError('Scoring Error', msg);
     }
   };
 
@@ -429,17 +475,22 @@ export function LiveScorerPage() {
                 }
               : prev
           );
+          toastSuccess('Last ball undone');
           return;
         }
       }
       const res = await undoLastBall(match.id);
       if (!res.ok) {
-        setError('No recorded balls left to undo.');
+        await alertWarning('Nothing to Undo', 'No recorded balls left in this match.');
+      } else {
+        toastSuccess('Last ball undone');
       }
       setMatch(res.match);
       setSyncState('saved');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Undo failed');
+      const msg = err instanceof Error ? err.message : 'Undo failed';
+      setError(msg);
+      alertError('Undo Failed', msg);
     } finally {
       setBusy(false);
     }
@@ -447,18 +498,33 @@ export function LiveScorerPage() {
 
   const handleEndInningsManual = async () => {
     if (!activeInn) return;
-    const msg =
-      ls.current_innings === 1
-        ? 'End 1st Innings now and move to Innings Break?'
-        : 'End 2nd Innings & complete this match now?';
-    if (!window.confirm(msg)) return;
+    const isInn1 = ls.current_innings === 1;
+    const okConfirm = await confirmAction({
+      title: isInn1 ? 'End 1st Innings?' : 'End Match Now?',
+      text: isInn1
+        ? 'Move to Innings Break and set the target for the chasing team?'
+        : 'Finalize the 2nd innings and declare the match result?',
+      confirmText: isInn1 ? 'End 1st Innings' : 'Complete Match',
+      danger: true,
+    });
+    if (!okConfirm) return;
     const outcome = endCurrentInnings(ls, getTeamsInfo(activeInn.batting_team_id));
-    await applyNonBallTransition({
+    const ok = await applyNonBallTransition({
       nextLiveState: outcome.nextState,
       nextStatus: outcome.nextStatus,
       winnerId: outcome.winnerId,
       resultText: outcome.resultText,
     });
+    if (ok) {
+      if (outcome.nextStatus === 'completed') {
+        await alertTrophy('Match Complete!', outcome.resultText ?? 'Match completed');
+      } else {
+        await alertSuccess(
+          '1st Innings Ended',
+          `Target set: ${outcome.nextState.target} runs.`
+        );
+      }
+    }
   };
 
   // Squads for active innings
@@ -524,35 +590,61 @@ export function LiveScorerPage() {
         </div>
       )}
 
-      {/* PHASE: NOT STARTED -> TOSS & OPENERS */}
-      {ls.phase === 'not_started' && (
+      {/* PHASE: NOT STARTED -> GUIDED TOSS & OPENERS */}
+      {(ls?.phase ?? 'not_started') === 'not_started' && (
         <form
           onSubmit={handleStartMatch1}
-          className="space-y-4 rounded-2xl border border-white/10 bg-[#0E1813] p-4 sm:p-5"
+          className="space-y-5 rounded-2xl border border-emerald-400/30 bg-[#0E1813] p-4 sm:p-5 shadow-xl"
         >
-          <h2 className="font-display text-lg font-bold text-white">
-            Toss & Opening Lineup
-          </h2>
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
+            <div>
+              <span className="text-[11px] font-bold uppercase tracking-wider text-amber-300">
+                Step 1 of 2 · Pre-Match Toss
+              </span>
+              <h2 className="font-display text-lg font-extrabold text-white">
+                Who Won the Toss?
+              </h2>
+            </div>
+            <button
+              type="button"
+              onClick={handleFlipCoin}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/45 bg-amber-400/15 px-3 py-2 text-xs font-bold text-amber-200 tap-feedback hover:bg-amber-400/25"
+            >
+              <Coins className="h-4 w-4 text-amber-300" />
+              Flip Coin
+            </button>
+          </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
               <label className="block text-xs font-semibold text-slate-300">
-                Toss Winner
+                1. Toss Winner *
               </label>
-              <div className="mt-1.5 grid grid-cols-2 gap-2">
+              <div className="mt-2 grid grid-cols-2 gap-2">
                 {[teamA, teamB].map((t) =>
                   t ? (
                     <button
                       key={t.id}
                       type="button"
                       onClick={() => setTossWinnerId(t.id)}
-                      className={`rounded-xl border px-3 py-2.5 text-xs font-bold ${
+                      className={`flex items-center gap-2 rounded-xl border p-2.5 text-left tap-feedback transition-colors ${
                         tossWinnerId === t.id
-                          ? 'border-emerald-400 bg-emerald-500/20 text-emerald-200'
-                          : 'border-white/10 bg-[#070D0A] text-slate-300'
+                          ? 'border-amber-300 bg-emerald-500/25 text-white ring-2 ring-emerald-400/30'
+                          : 'border-white/10 bg-[#070D0A] text-slate-300 hover:border-white/25'
                       }`}
                     >
-                      {t.short_name}
+                      <TeamAvatar
+                        name={t.name}
+                        shortName={t.short_name}
+                        logoUrl={t.logo_url}
+                        size="sm"
+                      />
+                      <div className="min-w-0">
+                        <div className="truncate text-xs font-extrabold">{t.name}</div>
+                        <div className="font-mono text-[10px] text-emerald-300">
+                          {t.short_name}
+                        </div>
+                      </div>
                     </button>
                   ) : null
                 )}
@@ -561,106 +653,126 @@ export function LiveScorerPage() {
 
             <div>
               <label className="block text-xs font-semibold text-slate-300">
-                Elected To
+                2. {tossWinnerId ? `${teamMap[tossWinnerId]?.short_name} Elected To *` : 'Elected To *'}
               </label>
-              <div className="mt-1.5 grid grid-cols-2 gap-2">
-                {(['bat', 'bowl'] as const).map((dec) => (
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                {(
+                  [
+                    { id: 'bat', label: '🏏 BAT FIRST' },
+                    { id: 'bowl', label: '🥎 BOWL FIRST' },
+                  ] as const
+                ).map((dec) => (
                   <button
-                    key={dec}
+                    key={dec.id}
                     type="button"
-                    onClick={() => setTossDecision(dec)}
-                    className={`rounded-xl border px-3 py-2.5 text-xs font-bold uppercase ${
-                      tossDecision === dec
-                        ? 'border-emerald-400 bg-emerald-500/20 text-emerald-200'
-                        : 'border-white/10 bg-[#070D0A] text-slate-300'
+                    disabled={!tossWinnerId}
+                    onClick={() => setTossDecision(dec.id)}
+                    className={`rounded-xl border px-3 py-3 text-xs font-extrabold uppercase tap-feedback disabled:opacity-40 ${
+                      tossDecision === dec.id
+                        ? 'border-amber-300 bg-amber-400/25 text-amber-100 ring-2 ring-amber-300/30'
+                        : 'border-white/10 bg-[#070D0A] text-slate-300 hover:border-white/25'
                     }`}
                   >
-                    {dec} First
+                    {dec.label}
                   </button>
                 ))}
               </div>
             </div>
           </div>
 
-          <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-200">
-            Batting First: <strong>{teamMap[tossBattingFirstId]?.name}</strong> · Bowling:{' '}
-            <strong>{teamMap[tossBowlingFirstId]?.name}</strong>
-          </div>
+          {!tossBattingFirstId ? (
+            <div className="rounded-xl border border-amber-400/30 bg-amber-500/10 px-3.5 py-2.5 text-xs font-medium text-amber-200">
+              Select the <strong>Toss Winner</strong> and <strong>Bat / Bowl choice</strong> above to pick opening batsmen and bowler.
+            </div>
+          ) : (
+            <div className="space-y-4 border-t border-white/10 pt-4 animate-fade-up">
+              <div className="rounded-xl border border-emerald-400/35 bg-emerald-500/15 px-3.5 py-2.5 text-xs text-emerald-100">
+                <strong>Toss:</strong> {teamMap[tossWinnerId]?.name} won & elected to{' '}
+                <strong>{tossDecision}</strong> · Batting First:{' '}
+                <strong className="text-amber-300">{teamMap[tossBattingFirstId]?.name}</strong> vs
+                Bowling:{' '}
+                <strong className="text-sky-300">{teamMap[tossBowlingFirstId]?.name}</strong>
+              </div>
 
-          {((playersByTeam[tossBattingFirstId] ?? []).length === 0 ||
-            (playersByTeam[tossBowlingFirstId] ?? []).length === 0) && (
-            <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2.5 text-xs text-amber-200">
-              One or both teams have no players yet.{' '}
-              <Link to="/admin/teams" className="font-bold underline">
-                Add players in Teams & Players
-              </Link>{' '}
-              before starting the match.
+              {((playersByTeam[tossBattingFirstId] ?? []).length === 0 ||
+                (playersByTeam[tossBowlingFirstId] ?? []).length === 0) && (
+                <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2.5 text-xs text-amber-200">
+                  One or both teams have no players yet.{' '}
+                  <Link to="/admin/teams" className="font-bold underline">
+                    Add players in Teams & Players
+                  </Link>{' '}
+                  before starting the match.
+                </div>
+              )}
+
+              <div>
+                <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-300">
+                  Step 2 of 2 · Opening Lineup
+                </span>
+                <div className="mt-2 grid gap-3 sm:grid-cols-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300">
+                      Striker ({teamMap[tossBattingFirstId]?.short_name}) *
+                    </label>
+                    <select
+                      value={openStrikerId}
+                      onChange={(e) => setOpenStrikerId(e.target.value)}
+                      className="mt-1 w-full rounded-xl border border-white/10 bg-[#070D0A] px-3 py-2.5 text-sm text-white"
+                    >
+                      <option value="">Select Striker</option>
+                      {(playersByTeam[tossBattingFirstId] ?? []).map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name} ({p.role})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300">
+                      Non-Striker ({teamMap[tossBattingFirstId]?.short_name})
+                    </label>
+                    <select
+                      value={openNonStrikerId}
+                      onChange={(e) => setOpenNonStrikerId(e.target.value)}
+                      className="mt-1 w-full rounded-xl border border-white/10 bg-[#070D0A] px-3 py-2.5 text-sm text-white"
+                    >
+                      <option value="">Select Non-Striker</option>
+                      {(playersByTeam[tossBattingFirstId] ?? []).map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name} ({p.role})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300">
+                      Opening Bowler ({teamMap[tossBowlingFirstId]?.short_name}) *
+                    </label>
+                    <select
+                      value={openBowlerId}
+                      onChange={(e) => setOpenBowlerId(e.target.value)}
+                      className="mt-1 w-full rounded-xl border border-white/10 bg-[#070D0A] px-3 py-2.5 text-sm text-white"
+                    >
+                      <option value="">Select Bowler</option>
+                      {(playersByTeam[tossBowlingFirstId] ?? []).map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name} ({p.role})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={busy}
+                className="w-full rounded-xl bg-emerald-500 py-3 text-sm font-extrabold text-black tap-feedback hover:bg-emerald-400 disabled:opacity-60"
+              >
+                {busy ? 'Starting...' : 'Start Match & 1st Innings'}
+              </button>
             </div>
           )}
-
-          <div className="grid gap-3 sm:grid-cols-3">
-            <div>
-              <label className="block text-xs font-semibold text-slate-300">
-                Striker *
-              </label>
-              <select
-                required
-                value={openStrikerId}
-                onChange={(e) => setOpenStrikerId(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-white/10 bg-[#070D0A] px-3 py-2.5 text-sm text-white"
-              >
-                <option value="">Select Striker</option>
-                {(playersByTeam[tossBattingFirstId] ?? []).map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-300">
-                Non-Striker
-              </label>
-              <select
-                value={openNonStrikerId}
-                onChange={(e) => setOpenNonStrikerId(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-white/10 bg-[#070D0A] px-3 py-2.5 text-sm text-white"
-              >
-                <option value="">Select Non-Striker</option>
-                {(playersByTeam[tossBattingFirstId] ?? []).map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-300">
-                Opening Bowler *
-              </label>
-              <select
-                required
-                value={openBowlerId}
-                onChange={(e) => setOpenBowlerId(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-white/10 bg-[#070D0A] px-3 py-2.5 text-sm text-white"
-              >
-                <option value="">Select Bowler</option>
-                {(playersByTeam[tossBowlingFirstId] ?? []).map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          <button
-            type="submit"
-            disabled={busy}
-            className="w-full rounded-xl bg-emerald-500 py-3 text-sm font-bold text-black tap-feedback hover:bg-emerald-400 disabled:opacity-60"
-          >
-            {busy ? 'Starting...' : 'Start Match & 1st Innings'}
-          </button>
         </form>
       )}
 
